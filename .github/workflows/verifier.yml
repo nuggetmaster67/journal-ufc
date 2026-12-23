@@ -1,0 +1,25 @@
+# À chaque mise en ligne : le contrôle de tout le journal avec l'heure de GitHub, puis les tests du programme.
+# Le contrôle passe en premier : un faux test pourrait changer verifier.py avant qu'il soit lancé.
+name: Vérifier le journal
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:  # deux envois rapprochés : seul le dernier est contrôlé, et il relit tout
+  group: verifier
+  cancel-in-progress: true
+jobs:
+  verifier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: python3 verifier.py --github "$GITHUB_REPOSITORY"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - run: python3 -m unittest
